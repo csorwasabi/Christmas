@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Christmas Communicative Board - English Speaking Game</title>
+  <style>
+    /* ---------------------------------------------------- */
+    /* --- GENERAL STYLES AND LAYOUT --- */
+    /* ---------------------------------------------------- */
+    :root{--bg:#0b1220;--card:#0f1724;--accent:#cddc39;--gold:#FFD700;--ribbon:#DC3545;}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;
+      background:linear-gradient(180deg,#020a16 0%, #051020 60%);
+      color:#e6eef8;
+    }
+
+    /* --- FIXED PLAYER SIDEBAR --- */
+    #sidebar{
+      position:fixed;left:0;top:0;width:160px;height:100%;
+      background:rgba(255,255,255,0.12);backdrop-filter:blur(6px);
+      padding:12px;border-right:2px solid rgba(255,255,255,0.15);
+      z-index:9999;font-size:14px;
+    }
+    #sidebar h3{margin-top:0;font-size:16px;color:#fff;text-align:center}
+    #playerList{list-style:none;padding:0;margin:0}
+    #playerList li{margin:6px 0;padding:4px 6px;border-radius:6px;font-weight:700;background:rgba(255,255,255,0.08)}
+
+    header{padding:18px 18px 18px 190px;display:flex;gap:12px;align-items:center;background:rgba(255,255,255,0.03);backdrop-filter:blur(4px); position: relative;}
+    .brand{font-weight:700;font-size:18px}
+    main{padding:18px 18px 18px 190px;display:grid;grid-template-columns:320px 1fr;gap:18px; position: relative;}
+    .panel{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+    label{display:block;margin-top:8px;font-size:13px;color:#cfe3ff}
+    select,input[type=number]{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+    button{margin-top:10px;padding:10px;border-radius:10px;border:0;background:var(--accent);color:#071427;font-weight:700;cursor:pointer}
+
+    .board-wrap{display:flex;flex-direction:column;gap:12px}
+    /* 10x3 Layout (30 tiles) */
+    .board{
+        display:grid;
+        grid-template-columns:repeat(10,60px); 
+        grid-auto-rows:60px;
+        gap:8px;
+        padding:12px;
+        background:linear-gradient(180deg,#07203a,#052033);
+        border-radius:12px
+    }
+    
+    /* ---------------------------------------------------- */
+    /* --- CHRISTMAS DECORATIONS (ANIMATED) --- */
+    /* ---------------------------------------------------- */
+    @keyframes sway {
+        0% { transform: translate(-50%, 0) rotate(-3deg); }
+        100% { transform: translate(-50%, 0) rotate(3deg); }
+    }
+    
+    /* Christmas Tree (Fixed position) */
+    main::before {
+        content: '🎄'; 
+        font-size: 80px;
+        position: fixed;
+        top: 100px;
+        right: 20px; 
+        left: auto; 
+        z-index: 100;
+        transform-origin: bottom center;
+        animation: sway 5s ease-in-out infinite alternate;
+    }
+    
+    /* Reindeer (New) */
+    main::after {
+        content: '🦌'; 
+        font-size: 70px;
+        position: fixed;
+        bottom: 25px;
+        right: 150px; /* Positioned near Santa */
+        z-index: 100;
+        transform-origin: bottom center;
+        animation: sway 5.5s ease-in-out infinite alternate-reverse;
+    }
+
+    /* Santa Claus */
+    #santa {
+        content: '🎅'; 
+        font-size: 80px;
+        position: fixed;
+        bottom: 20px;
+        right: 30px;
+        z-index: 100;
+        transform-origin: bottom center;
+        animation: sway 6s ease-in-out infinite alternate;
+    }
+
+    /* Snowman */
+    header::after {
+        content: '⛄'; 
+        font-size: 60px;
+        position: absolute;
+        top: 50%;
+        right: 180px;
+        transform: translateY(-50%);
+        transform-origin: center center;
+        animation: sway 4.5s ease-in-out infinite alternate-reverse;
+        
+    }
+
+
+    /* ---------------------------------------------------- */
+    /* --- TILE STYLES (GIFT BOXES) --- */
+    /* ---------------------------------------------------- */
+    .tile{
+        position:relative;border-radius:8px;display:flex;align-items:center;justify-content:center;
+        box-shadow:inset 0 -6px 12px rgba(0,0,0,0.35);
+        overflow: hidden; 
+        font-weight: 700;
+        color: white;
+        text-shadow: 0 0 4px rgba(0,0,0,0.5);
+    }
+    .tile:not(.start):not(.finish) {
+        background: var(--ribbon); 
+        border: 2px solid #A52A3A;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+    }
+    .tile:not(.start):not(.finish)::before {
+        content: ''; position: absolute; top: 0; left: 50%; 
+        width: 15px; height: 100%; background: var(--gold); 
+        transform: translateX(-50%);
+        box-shadow: inset 0 0 5px rgba(0,0,0,0.3);
+    }
+    .tile:not(.start):not(.finish)::after {
+        content: ''; position: absolute; top: 50%; left: 0; 
+        width: 100%; height: 15px; background: var(--gold);
+        transform: translateY(-50%);
+        box-shadow: inset 0 0 5px rgba(0,0,0,0.3);
+    }
+    
+    /* Various Colors for Gift Boxes */
+    .tile[data-index="1"] { background: #E60049; border-color: #CC0040; --ribbon: #E60049; --gold: #FFE666; } 
+    .tile[data-index="2"] { background: #00BFB2; border-color: #00A69A; --ribbon: #00BFB2; } 
+    .tile[data-index="3"] { background: #FFD23E; border-color: #E6B500; --ribbon: #FFD23E; --gold: #3D3B8E; color: #333;} 
+    .tile[data-index="4"] { background: #8A2BE2; border-color: #7A24C9; --ribbon: #8A2BE2; } 
+    .tile[data-index="5"] { background: #FF6700; border-color: #E65C00; --ribbon: #FF6700; } 
+    .tile[data-index="6"] { background: #3CB371; border-color: #35A365; --ribbon: #3CB371; } 
+    .tile[data-index="7"] { background: #DA70D6; border-color: #C65CBF; --ribbon: #DA70D6; } 
+    .tile[data-index="8"] { background: #6495ED; border-color: #5A85D8; --ribbon: #6495ED; } 
+    .tile[data-index="9"] { background: #F08080; border-color: #D97373; --ribbon: #F08080; } 
+    .tile[data-index="10"] { background: #9ACD32; border-color: #8BBF2D; --ribbon: #9ACD32; } 
+    .tile[data-index="11"] { background: #4682B4; border-color: #3F749F; --ribbon: #4682B4; } 
+    .tile[data-index="12"] { background: #CD5C5C; border-color: #B85353; --ribbon: #CD5C5C; } 
+    .tile[data-index="13"] { background: #BA55D3; border-color: #A64DC1; --ribbon: #BA55D3; } 
+    .tile[data-index="14"] { background: #20B2AA; border-color: #1CA39B; --ribbon: #20B2AA; } 
+    .tile[data-index="15"] { background: #FF8C00; border-color: #E67E00; --ribbon: #FF8C00; } 
+    .tile[data-index="16"] { background: #778899; border-color: #6C7989; --ribbon: #778899; } 
+    .tile[data-index="17"] { background: #8B4513; border-color: #7D3E10; --ribbon: #8B4513; --gold: #FFD700; } 
+    .tile[data-index="18"] { background: #483D8B; border-color: #41367D; --ribbon: #483D8B; } 
+    .tile[data-index="19"] { background: #E9967A; border-color: #D38971; --ribbon: #E9967A; color: #333;} 
+    .tile[data-index="20"] { background: #00CED1; border-color: #00BCC0; --ribbon: #00CED1; } 
+    .tile[data-index="21"] { background: #A0522D; border-color: #904A27; --ribbon: #A0522D; } 
+    .tile[data-index="22"] { background: #40E0D0; border-color: #3AC7BA; --ribbon: #40E0D0; } 
+    .tile[data-index="23"] { background: #556B2F; border-color: #4C622A; --ribbon: #556B2F; } 
+    .tile[data-index="24"] { background: #B22222; border-color: #A01F1F; --ribbon: #B22222; } 
+    .tile[data-index="25"] { background: #FF4500; border-color: #E63E00; --ribbon: #FF4500; } 
+    .tile[data-index="26"] { background: #008B8B; border-color: #007D7D; --ribbon: #008B8B; } 
+    .tile[data-index="27"] { background: #800080; border-color: #730073; --ribbon: #800080; } 
+    .tile[data-index="28"] { background: #FF6347; border-color: #E65A41; --ribbon: #FF6347; } 
+    .tile[data-index="29"] { background: #2E8B57; border-color: #297D4F; --ribbon: #2E8B57; } 
+
+    .start { 
+      background: linear-gradient(45deg, #FFC107, #FFEB3B); 
+      color: #333; font-size: 14px; 
+    }
+    .finish { 
+      background: linear-gradient(135deg, #00C853, #69F0AE); 
+      color: white; font-size: 14px; 
+    }
+
+    /* ---------------------------------------------------- */
+    /* --- PAWN STYLES (ROUND HEAD) --- */
+    /* ---------------------------------------------------- */
+    .pawn{
+      /* Head (Circular) */
+      width:30px; height:30px;
+      position:absolute; 
+      transform:translate(-50%,-50%);
+      border-radius:50%; /* Perfect circle head */
+      background:currentColor;
+      border:2px solid white;
+      z-index:50;
+      transition: all 0.25s ease-in-out; 
+    }
+    .pawn::after{
+      /* Base/Skirt */
+      content:"";
+      position:absolute;
+      top: 25px; /* Position base below head */
+      left:50%;
+      transform:translateX(-50%);
+      width:40px;height:15px;
+      background:currentColor;
+      border-radius:50% 50% 10% 10%;
+      box-shadow:0 4px 4px rgba(0,0,0,0.25);
+      z-index: -1; 
+    }
+
+    /* ---------------------------------------------------- */
+    /* --- DICE ANIMATION --- */
+    /* ---------------------------------------------------- */
+    .dice-container {
+        perspective: 500px;
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .dice {
+        position: relative;
+        width: 60px;
+        height: 60px;
+        transform-style: preserve-3d;
+        cursor: pointer;
+        transition: transform 1.5s ease-out; 
+        box-shadow: 0 8px 18px rgba(0,0,0,0.5);
+    }
+    .face {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(180deg,#fff,#eee);
+        border-radius: 8px; /* Rounded corners */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 800;
+        color: #071427;
+        border: 1px solid #ccc;
+    }
+    .face:nth-child(1) { transform: translateZ(30px); }
+    .face:nth-child(2) { transform: rotateY(90deg) translateZ(30px); }
+    .face:nth-child(3) { transform: rotateY(180deg) translateZ(30px); }
+    .face:nth-child(4) { transform: rotateY(-90deg) translateZ(30px); }
+    .face:nth-child(5) { transform: rotateX(90deg) translateZ(30px); }
+    .face:nth-child(6) { transform: rotateX(-90deg) translateZ(30px); }
+
+    /* ---------------------------------------------------- */
+    /* --- MODAL FOR TASK --- */
+    /* ---------------------------------------------------- */
+    #taskModal {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.8); z-index: 10000;
+      display: none; align-items: center; justify-content: center;
+    }
+    #taskModal.show { display: flex; }
+    #taskContent {
+      background: linear-gradient(145deg, #1e4575, #0f274a); color: #e6eef8;
+      padding: 30px; border-radius: 15px; max-width: 500px; text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      border: 3px solid #cddc39;
+      position: relative;
+    }
+    #taskContent h3 { color: #cddc39; margin-top: 0; font-size: 24px; }
+    #taskText { font-size: 18px; margin: 15px 0 25px; line-height: 1.4; }
+    #modalClose { 
+      background: #cddc39; color: #071427; border: none; padding: 10px 20px; 
+      border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+    #taskContent::before {
+      content: '🎁'; font-size: 60px; display: block; margin-bottom: 10px;
+    }
+    
+    /* ---------------------------------------------------- */
+    /* --- FIREWORKS ANIMATION CSS --- */
+    /* ---------------------------------------------------- */
+    .fireworks-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10002;
+    }
+
+    .firework {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #fff, var(--firework-color));
+        opacity: 0;
+        /* Animation duration is 3.5s to fit within the ~4s window with delay */
+        animation: explode var(--firework-duration, 3.5s) ease-out forwards;
+    }
+
+    /* CSS Variable used for random scale in JS */
+    @keyframes explode {
+        0% { transform: scale(0.1); opacity: 1; }
+        50% { transform: scale(var(--firework-scale, 2)); opacity: 0.8; }
+        100% { transform: scale(var(--firework-scale, 2.5)); opacity: 0; }
+    }
+    
+    footer{padding:12px;text-align:center;color:#9fb7e6;font-size:13px}
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <h3>Players</h3>
+    <ul id="playerList"></ul>
+  </div>
+
+  <header>
+    <div class="brand">Christmas Communicative Board Game</div>
+    <div class="small">Choose difficulty and number of players, then hit <strong>Start</strong>.</div>
+  </header>
+
+  <main>
+    <div id="santa">🎅</div> 
+    
+    <aside class="panel">
+      <label>Language Level</label>
+      <select id="level">
+        <option value="B1">B1</option>
+        <option value="B2">B2</option>
+        <option value="C1">C1</option>
+      </select>
+
+      <label>Number of Players (2–8)</label>
+      <input id="playersNum" type="number" min="2" max="8" value="4" />
+      <button id="startBtn">Start Game</button>
+
+      <div style="margin-top:12px"><div class="small">Next Turn:</div><div id="turnInfo" class="small">—</div></div>
+      <div style="margin-top:12px"><div class="small">Status:</div><div id="statusList" class="small">Game Not Started.</div></div>
+      
+      <div style="margin-top:12px">
+        <div class="small">Dice Roll</div>
+        <div class="controls">
+            <div class="dice-container">
+                <div id="dice" class="dice">
+                    <div class="face" data-value="1">1</div>
+                    <div class="face" data-value="2">2</div>
+                    <div class="face" data-value="3">3</div>
+                    <div class="face" data-value="4">4</div>
+                    <div class="face" data-value="5">5</div>
+                    <div class="face" data-value="6">6</div>
+                </div>
+            </div>
+            <button id="rollBtn" disabled>Roll Dice</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="board-wrap">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong>Game Board (10x3 Layout)</strong><div class="small">Goal: Last square</div></div>
+        <div id="board" class="board"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="taskModal">
+    <div id="taskContent">
+      <h3>Your Task!</h3>
+      <p id="taskPlayerName"></p>
+      <div id="taskText"></div>
+      <button id="modalClose">I have spoken!</button>
+    </div>
+  </div>
+
+
+  <audio id="stepSound"><source src="https://soundbible.com/mp3/Click2-Sebastian-759472264.mp3" type="audio/mpeg"></audio>
+  <audio id="diceRollSound"><source src="http://googleusercontent.com/file_content/1" type="audio/mpeg"></audio> 
+  <audio id="taskChime"><source src="https://www.soundjay.com/misc/sounds/magic-chime-02.mp3" type="audio/mpeg"></audio>
+  
+
+<script>
+/* ---------------- CONFIG AND PROMPTS ---------------- */
+const prompts={
+  B1:[
+    "Describe your ideal Christmas morning. What do you do first?",
+	"Talk about a Christmas food you really enjoy. Why do you like it?",
+	"Tell us about the best gift you have ever given someone.",
+	"Describe three things you can see in a typical Christmas market.",
+	"Talk about a place you like to visit during the holidays.",
+	"Explain how your family prepares for Christmas Eve.",
+	"Describe your favourite Christmas song and how it makes you feel.",
+	"Tell a short story about a funny winter accident that happened to you.",
+	"Describe how your home looks during Christmas. Do you decorate?",
+	"Explain how people celebrate Christmas in Hungary (or your country).",
+	"Talk about a winter activity you enjoy and why.",
+	"Describe a Christmas movie you like watching.",
+	"Tell us about a person you usually spend Christmas with.",
+	"Give three ideas for a cheap but meaningful Christmas gift.",
+	"Describe one thing you would change about Christmas if you could.",
+	"Talk about a Christmas memory from childhood.",
+	"Tell us about a winter day you really enjoyed.",
+	"Describe a Christmas tradition that is different from yours.",
+	"Explain what makes Christmas special for you.",
+	"Talk about Christmas shopping – what is easy and what is difficult?",
+	"Describe your ideal winter holiday destination.",
+	"Tell a story about a gift you did NOT like.",
+	"Explain how you usually spend New Year’s Eve.",
+	"Describe your dream Christmas dinner.",
+	"Talk about the colours and symbols you connect with Christmas.",
+	"Tell us three things you like about winter.",
+	"Describe a small act of kindness you saw during the holidays.",
+	"Talk about a Christmas costume or outfit you would wear.",
+	"Describe how you feel when the holidays are over.",
+	"Explain your perfect relaxing winter evening."
+  ],
+  B2:[
+    "Compare Christmas now and when you were younger.",
+	"Discuss whether Christmas is becoming too commercial.",
+	"Explain how different generations celebrate Christmas.",
+	"Describe a cultural Christmas tradition from another country.",
+	"Debate: “Real Christmas trees are better than artificial ones.\"",
+	"Suggest three ways to make Christmas more eco-friendly.",
+	"Tell a story about a meaningful gift and why it mattered.",
+	"Compare Christmas in your family and someone else’s family.",
+	"Explain why some people find the holidays stressful.",
+	"Discuss whether Christmas music should start in November.",
+	"Describe an unusual holiday dish or dessert and how to make it.",
+	"Talk about a winter trip you would plan with a friend.",
+	"Debate: “Giving gifts is more important than receiving them.\"",
+	"Discuss what makes a Christmas movie truly good.",
+	"Talk about holiday traditions that are disappearing.",
+	"Suggest ways to help lonely people during Christmas.",
+	"Explain how modern technology changes holiday celebrations.",
+	"Describe an event you would organise for Christmas at school/work.",
+	"Compare two types of holiday celebrations you know.",
+	"Talk about a winter tradition that should be more popular.",
+	"Debate: “Holiday sales cause unnecessary stress.\"",
+	"Describe a holiday problem and offer a creative solution.",
+	"Discuss whether Christmas should be more minimalist.",
+	"Suggest three traditions you would add to your Christmas.",
+	"Explain what makes a good New Year’s resolution.",
+	"Talk about spending Christmas abroad – pros and cons.",
+	"Compare winter holidays in two countries you choose.",
+	"Describe the role of food in holiday traditions.",
+	"Debate: “Children enjoy Christmas more than adults.\"",
+	"Talk about how social media changes holiday expectations."
+  ],
+  C1:[
+    "Evaluate how cultural traditions shape our holiday experience.",
+    "Discuss whether globalisation weakens Christmas traditions.",
+  	"Explain how your view of Christmas changed over time.",
+  	"Debate whether gift-giving should be replaced with experiences.",
+  	"Analyse why Christmas stories and myths are culturally important.",
+	"Debate whether holidays would be better without gift-giving.",
+	"Debate: “Christmas reinforces unrealistic family ideals.”",
+	"Evaluate whether Christmas charity campaigns are effective.",
+	"Compare traditional and digital forms of celebrating.",
+	"Discuss how advertising creates holiday “magic.”",
+	"Analyse how winter holidays influence cultural identity.",
+	"Explain how music influences our holiday mood.",
+	"Debate: “Online celebrations can be as meaningful as in-person ones.”",
+	"Describe how family dynamics change during holidays.",
+	"Evaluate whether gift-giving can be replaced with shared experiences.",
+	"Discuss winter holidays from the perspective of someone who dislikes them.",
+	"Analyse how winter traditions survive in modern urban life.",
+	"Debate: “Holiday traditions limit individuality.”",
+	"Describe how Christmas themes appear in modern pop culture.",
+	"Evaluate if Christmas still has cultural meaning for younger generations.",
+	"Discuss how holidays can either unite or divide families.",
+	"Talk about how social media changes holiday expectations.",
+	"Explain what makes a good New Year’s resolution.",
+	"Talk about holiday traditions that are disappearing.",
+	"Compare Christmas now and when you were younger.",
+	"Debate: “Real Christmas trees are better than artificial ones.\"",
+	"Suggest three ways to make Christmas more eco-friendly.",
+	"Tell a story about a meaningful gift and why it mattered.",
+	"Debate: “Giving gifts is more important than receiving them.\"",
+	"Discuss what makes a Christmas movie truly good."
+  ]
+};
+
+const colors=["black","white","red","blue","green","yellow","orange","purple"];
+const tileCount=30; 
+let firstFinisher = null; 
+
+let players=[];
+let order=[];
+let currentTurnIndex=0;
+let boardTiles=[];
+
+const boardEl=document.getElementById('board');
+const startBtn=document.getElementById('startBtn');
+const rollBtn=document.getElementById('rollBtn');
+const diceEl=document.getElementById('dice');
+const levelSelect=document.getElementById('level');
+const playersNumInput=document.getElementById('playersNum');
+const playerList=document.getElementById('playerList');
+const turnInfo=document.getElementById('turnInfo');
+const statusList=document.getElementById('statusList');
+
+
+// SOUND ELEMENTS
+const diceRollSound = document.getElementById('diceRollSound');
+const taskChime = document.getElementById('taskChime');
+const stepSound = document.getElementById('stepSound');
+
+// TASK MODAL ELEMENTS
+const taskModal = document.getElementById('taskModal');
+const taskText = document.getElementById('taskText');
+const taskPlayerName = document.getElementById('taskPlayerName');
+const modalClose = document.getElementById('modalClose');
+
+// --- FIREWORKS LOGIC (UPDATED FOR WIDER RANDOM SIZE RANGE) ---
+function launchFireworks(count) {
+    const colors = ['#FFD700', '#DC3545', '#00C853', '#00BFB2', '#8A2BE2', '#FF6700'];
+    const container = document.createElement('div');
+    container.className = 'fireworks-container';
+    document.body.appendChild(container);
+    
+    // Total duration of the effect before cleanup (4000ms = 4s)
+    const totalDuration = 4000; 
+
+    for (let i = 0; i < count; i++) {
+        const firework = document.createElement('div');
+        firework.className = 'firework';
+        firework.style.setProperty('--firework-color', colors[Math.floor(Math.random() * colors.length)]);
+        
+        let randomScale;
+        // 80% esél a nagyon nagy robbanásokra (15.0 és 50.0 között)
+        if (Math.random() < 0.15) {
+            randomScale = (Math.random() * 3) + 50.0 ; // Extra large: 30.0 to 50.0
+        } else {
+            randomScale = (Math.random() * 2.5) + 20.0 ; // Normal size: 15.0 to 20.0
+        }
+        
+        firework.style.setProperty('--firework-scale', randomScale.toFixed(2));
+
+        // Random delay, ensuring it ends roughly within the 4s limit
+        // Max animation duration is 3.5s (set in CSS), so max delay is 0.5s (4s - 3.5s)
+        const randomDelay = Math.random() * 0.5; 
+        firework.style.animationDelay = `${randomDelay.toFixed(2)}s`; 
+
+        // Random start position 
+        const x = window.innerWidth * Math.random();
+        const y = window.innerHeight * 0.2 + window.innerHeight * 0.4 * Math.random(); 
+
+        firework.style.left = `${x}px`;
+        firework.style.top = `${y}px`;
+
+        container.appendChild(firework);
+    }
+
+    // Remove fireworks container after the longest animation time
+    setTimeout(() => {
+        container.remove();
+    }, totalDuration);
+}
+// ----------------------
+
+
+/* ---------------- BOARD BUILD ---------------- */
+let tilePrompts={};
+function buildBoard(){
+  boardEl.innerHTML='';
+  boardTiles=[];
+  for(let i=0;i<tileCount;i++){
+    const tile=document.createElement('div');
+    tile.className='tile';
+    tile.dataset.index=i;
+    if(i===0){ tile.classList.add('start'); tile.textContent='START'; }
+    if(i===tileCount-1){ tile.classList.add('finish'); tile.textContent='FINISH'; }
+    boardEl.appendChild(tile);
+    boardTiles.push(tile);
+  }
+}
+
+function assignTilePrompts(level){
+  const base = prompts[level].slice();
+  while(base.length < tileCount){ base.push(...prompts[level]); }
+  const shuffled = base.sort(()=>Math.random()-0.5);
+  tilePrompts = {};
+  for(let i=0;i<tileCount;i++) tilePrompts[i] = shuffled[i];
+}
+
+/* ---------------- PLAYER CREATION ---------------- */
+function createPlayers(n){
+  players=[];
+  playerList.innerHTML='';
+
+  for(let i=0;i<n;i++){
+    const name=prompt(`Enter Player ${i+1}'s name:`)||`Player ${i+1}`;
+    // START position is -1
+    players.push({id:i,name,color:colors[i],pos:-1,finished:false}); 
+
+    const li=document.createElement('li');
+    li.textContent=name;
+    li.style.color=colors[i];
+    playerList.appendChild(li);
+  }
+  renderPawns();
+}
+
+/* ---------------- PAWN RENDERING ---------------- */
+function renderPawns(){
+  document.querySelectorAll('.pawn').forEach(p=>p.remove());
+  players.forEach(p=>{
+    const pawn=document.createElement('div');
+    pawn.className='pawn';
+    pawn.id='pawn-'+p.id;
+    pawn.style.color=p.color;
+    document.body.appendChild(pawn);
+    positionPawn(p.id,p.pos);
+  });
+}
+
+// Position pawns: pos=-1 (START) targets boardTiles[0]
+function positionPawn(pid,pos){
+  const pawn=document.getElementById('pawn-'+pid);
+  if(!pawn)return;
+  
+  // FIX: This correctly targets index 0 (START) when pos is -1.
+  let targetIndex = pos < 0 ? 0 : pos; 
+  let target=boardTiles[targetIndex]; 
+  
+  const rect=target.getBoundingClientRect();
+  const x=rect.left+30+window.scrollX;
+  const y=rect.top+30+window.scrollY;
+  pawn.style.left=x+'px';pawn.style.top=y+'px';
+}
+
+function repositionCrowded(tileIndex){
+  // FIX: Also check if the current position is the START tile (index 0)
+  if (tileIndex < 0) tileIndex = 0; 
+  
+  const tile=boardTiles[tileIndex];
+  const pawnsHere=players.filter(p=>p.pos===tileIndex || (p.pos === -1 && tileIndex === 0));
+  const r=12;
+  pawnsHere.forEach((p,i)=>{
+    const pawn=document.getElementById('pawn-'+p.id);
+    const angle=(2*Math.PI/pawnsHere.length)*i;
+    const rect=tile.getBoundingClientRect();
+    pawn.style.left=(rect.left+30+r*Math.cos(angle)+window.scrollX)+'px';
+    pawn.style.top=(rect.top+30+r*Math.sin(angle)+window.scrollY)+'px';
+  });
+}
+
+/* ---- TASK MODAL LOGIC ---- */
+function showTileTask(player, idx){
+  // Only show task if NOT START (idx 0) and NOT FINISH (idx tileCount-1)
+  if(idx===0||idx===tileCount-1) return; 
+  
+  taskChime.currentTime = 0;
+  taskChime.play(); 
+
+  taskPlayerName.textContent = `${player.name}`; 
+  taskText.textContent = tilePrompts[idx];
+  taskModal.classList.add('show');
+}
+
+// WINNER LOGIC with Fireworks (Removed alert())
+function notifyWinner(player) {
+    launchFireworks(40); // Launch the visual firework animation
+    // The user explicitly requested NO alert window, so we update the status list instead.
+    updateStatus(`🎉 **${player.name} finished first!** 🎉`); 
+}
+
+
+modalClose.addEventListener('click', () => {
+  taskModal.classList.remove('show');
+});
+
+
+/* ---------------- DICE ANIMATION LOGIC ---------------- */
+function getDiceTransform(value) {
+    const transforms = {
+        1: 'rotateX(0deg) rotateY(0deg)',
+        2: 'rotateY(-90deg)',
+        3: 'rotateY(-180deg)',
+        4: 'rotateY(90deg)',
+        5: 'rotateX(-90deg)',
+        6: 'rotateX(90deg)'
+    };
+    return transforms[value];
+}
+
+async function rollDice(player, cb) {
+    rollBtn.disabled = true;
+    const dice = document.getElementById('dice');
+    
+    // Play dice sound
+    diceRollSound.currentTime = 0;
+    diceRollSound.play();
+    
+    const roll = Math.floor(Math.random() * 6) + 1;
+    
+    // Initial random rotation 
+    const randomRotationX = Math.floor(Math.random() * 4 + 1) * 360;
+    const randomRotationY = Math.floor(Math.random() * 4 + 1) * 360;
+    
+    dice.style.transition = 'none';
+    dice.style.transform = `rotateX(${randomRotationX}deg) rotateY(${randomRotationY}deg)`;
+    
+    // Final smooth animation
+    const finalTransform = `rotateX(${randomRotationX + 1080}deg) rotateY(${randomRotationY + 1080}deg) ${getDiceTransform(roll)}`;
+    
+    setTimeout(() => {
+        dice.style.transition = 'transform 1.5s ease-out';
+        dice.style.transform = finalTransform;
+    }, 50); 
+
+    await new Promise(resolve => setTimeout(resolve, 1550));
+    
+    cb(roll);
+}
+
+/* ---- MOVEMENT ANIMATION ---- */
+async function animateMove(player,steps,cb){
+  for(let s=0;s<steps;s++){
+    
+    // Calculate new position (move 1 step at a time)
+    let newPos = player.pos + 1;
+    
+    // Stop movement if it exceeds the finish line (tileCount-1)
+    if (newPos > tileCount - 1) {
+        newPos = tileCount - 1;
+        break; 
+    }
+    
+    await new Promise(r=>setTimeout(r,280)); 
+    
+    player.pos=newPos;
+    positionPawn(player.id,newPos);
+    repositionCrowded(newPos);
+    stepSound.currentTime = 0; 
+    stepSound.play();
+  }
+  
+  // Check if player landed on a prompt tile (not START or FINISH)
+  if (player.pos > 0 && player.pos < tileCount - 1) {
+    showTileTask(player, player.pos);
+  }
+  
+  // Check for finish
+  if(player.pos === tileCount - 1 && !player.finished){
+    player.finished = true;
+    if (firstFinisher === null) {
+        firstFinisher = player.id;
+        notifyWinner(player); 
+    }
+  }
+  
+  cb();
+}
+
+function updateStatus(message=null){
+  if (message) {
+    statusList.innerHTML = message;
+    return;
+  }
+  statusList.innerHTML=players.map(p=>`${p.name}: ${p.finished?'Finished!':'Tile '+(p.pos+1)}`).join('<br>');
+}
+
+
+/* ---------------- GAME LOGIC ---------------- */
+startBtn.addEventListener('click',()=>{
+  const n=Math.max(2,Math.min(8,parseInt(playersNumInput.value)||2));
+  const level = levelSelect.value;
+  
+  buildBoard();
+  assignTilePrompts(level);
+  createPlayers(n);
+  
+  firstFinisher = null; 
+  order=players.map(p=>p.id);
+  currentTurnIndex=0;
+  rollBtn.disabled=false;
+  turnInfo.textContent=`Next: ${players[order[currentTurnIndex]].name}`;
+  updateStatus();
+});
+
+rollBtn.addEventListener('click', async ()=>{
+  let active=players[order[currentTurnIndex]];
+  if(active.finished)return;
+
+  // The animated rollDice function handles the rollBtn.disabled = true state
+  await rollDice(active, (roll) => {
+
+    animateMove(active,roll,()=>{
+        
+        rollBtn.disabled = false; // Re-enable button after movement and task are complete
+        updateStatus(); // Update status after move
+
+        // Determine next player
+        let attempts = 0;
+        let originalTurnIndex = currentTurnIndex;
+        
+        do{
+          currentTurnIndex=(currentTurnIndex+1)%order.length;
+          attempts++;
+          if (attempts > order.length) break; 
+        }while(players[order[currentTurnIndex]].finished);
+        
+        const remainingPlayers = players.filter(p => !p.finished).length;
+        if (remainingPlayers === 0) {
+            turnInfo.textContent = `Game Over! All players finished.`;
+            rollBtn.disabled = true;
+            updateStatus("Game Over! All players finished.");
+        } else {
+            turnInfo.textContent=`Next: ${players[order[currentTurnIndex]].name}`;
+        }
+    });
+  });
+});
+
+buildBoard();
+</script>
+
+<footer>Created by automatic generator — Have fun! 🎄</footer>
+</body>
+</html>
